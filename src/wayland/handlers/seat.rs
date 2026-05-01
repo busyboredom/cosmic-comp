@@ -27,8 +27,12 @@ impl SeatHandler for State {
     fn focus_changed(
         &mut self,
         _seat: &smithay::input::Seat<Self>,
-        _focused: Option<&Self::KeyboardFocus>,
+        focused: Option<&Self::KeyboardFocus>,
     ) {
+        let pid = focused
+            .and_then(|t| t.pid(&self.common.display_handle))
+            .unwrap_or(-1);
+        self.common.cosmic_compositor_state.emit_focused_pid(pid);
     }
 
     fn led_state_changed(&mut self, seat: &smithay::input::Seat<Self>, led_state: LedState) {

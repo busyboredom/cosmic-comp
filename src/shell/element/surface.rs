@@ -39,7 +39,7 @@ use smithay::{
             },
         },
         wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration::Mode as KdeMode,
-        wayland_server::protocol::wl_surface::WlSurface,
+        wayland_server::{DisplayHandle, Resource, protocol::wl_surface::WlSurface},
     },
     utils::{
         IsAlive, Logical, Physical, Point, Rectangle, Scale, Serial, Size, user_data::UserDataMap,
@@ -246,6 +246,16 @@ impl CosmicSurface {
                 toplevel.with_pending_state(|state| state.bounds = size.into())
             }
             WindowSurface::X11(_surface) => {}
+        }
+    }
+
+    pub fn pid(&self, dh: &DisplayHandle) -> Option<i32> {
+        match self.0.underlying_surface() {
+            WindowSurface::Wayland(toplevel) => toplevel
+                .wl_surface()
+                .client()
+                .and_then(|client| client.get_credentials(dh).map(|creds| creds.pid).ok()),
+            WindowSurface::X11(surface) => surface.pid().map(|pid| pid as i32),
         }
     }
 

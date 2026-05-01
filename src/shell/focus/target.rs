@@ -15,6 +15,7 @@ use crate::{
     wayland::handlers::{image_copy_capture::SessionHolder, xdg_shell::popup::get_popup_toplevel},
 };
 use id_tree::NodeId;
+use smithay::reexports::wayland_server::{DisplayHandle, Resource};
 use smithay::{
     backend::input::KeyState,
     desktop::{LayerSurface, PopupKind, WindowSurface, WindowSurfaceType, space::SpaceElement},
@@ -33,9 +34,7 @@ use smithay::{
             UpEvent,
         },
     },
-    reexports::wayland_server::{
-        Client, DisplayHandle, Resource, backend::ObjectId, protocol::wl_surface::WlSurface,
-    },
+    reexports::wayland_server::{Client, backend::ObjectId, protocol::wl_surface::WlSurface},
     utils::{IsAlive, Logical, Point, Serial, Transform},
     wayland::{seat::WaylandFocus, selection::data_device::WlOfferData, session_lock::LockSurface},
     xwayland::{
@@ -280,6 +279,18 @@ impl KeyboardFocusTarget {
         } else {
             false
         }
+    }
+
+    pub fn pid(&self, dh: &DisplayHandle) -> Option<i32> {
+        if let Some(surface) = self.x11_surface() {
+            return surface.pid().map(|pid| pid as i32);
+        }
+        if let Some(wl_surface) = self.wl_surface() {
+            return wl_surface
+                .client()
+                .and_then(|c| c.get_credentials(dh).map(|creds| creds.pid).ok());
+        }
+        None
     }
 }
 
